@@ -17,6 +17,7 @@ Using a _CSV_ file, forecasts can be quickly generated into a _journal_ file rea
 - :rocket: Simple CSV file drives the whole forecast
 - :mag: Supports maths in your amounts _and_ dates
 - :label: Apply tags to your transactions​
+- :house: Split loan and mortgage payments into interest and capital
 - :bar_chart: Summarize forecasts as daily/weekly/monthly/yearly income and expenditure reports
 - :twisted_rightwards_arrows: Compare and highlight the difference between two hledger CSV outputs
 - :computer: Straightforward CLI
