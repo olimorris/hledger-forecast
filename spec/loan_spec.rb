@@ -164,4 +164,47 @@ RSpec.describe "loan" do
     expect(HledgerForecast::Generator.generate(config)).to(eq(expected))
     expect(HledgerForecast::Summarizer.summarize(config)[:output].first[:amount]).to(eq(500))
   end
+
+  describe "in a summary" do
+    def summarized(config, date)
+      HledgerForecast::Summarizer.summarize(config, {roll_up: "monthly", from: date})[:output].map { |r|
+        [r[:description], r[:rolled_up_amount]]
+      }
+    end
+
+    let(:remortgage) do
+      LOAN_HEADER + <<~CSV
+          loan,,Assets:Bank,01/12/2026,=9,Fixed,Liabilities:Mortgage,1500,,,,,200000,3,
+          loan,,Assets:Bank,01/09/2027,=60,Remortgage,Liabilities:Mortgage,1800,,,,,,5,
+        CSV
+    end
+
+    it "counts only the loan running on the date" do
+      expect(summarized(remortgage, Date.new(2026, 12, 13))).to(eq([["Fixed", 1500.0]]))
+      expect(summarized(remortgage, Date.new(2027, 9, 1))).to(eq([["Remortgage", 1800.0]]))
+    end
+
+    it "counts a loan until the month of its last payment is over" do
+      expect(summarized(remortgage, Date.new(2027, 8, 31))).to(eq([["Fixed", 1500.0]]))
+    end
+
+    it "leaves out a loan that has not started" do
+      expect(summarized(remortgage, Date.new(2026, 11, 30))).to(be_empty)
+    end
+
+    it "leaves out a loan once it is repaid early" do
+      config = LOAN_HEADER + <<~CSV
+          loan,,Assets:Bank,01/01/2027,,Loan,Liabilities:Loan,400,,,,,1000,12,
+        CSV
+
+      expect(summarized(config, Date.new(2027, 3, 31))).to(eq([["Loan", 400.0]]))
+      expect(summarized(config, Date.new(2027, 4, 1))).to(be_empty)
+    end
+
+    it "uses today by default" do
+      allow(Date).to(receive(:today).and_return(Date.new(2027, 2, 15)))
+
+      expect(HledgerForecast::Summarizer.summarize(remortgage)[:output].map { |r| r[:description] }).to(eq(["Fixed"]))
+    end
+  end
 end

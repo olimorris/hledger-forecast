@@ -9,6 +9,8 @@ EXPORT_CONFIG = <<~CSV
 CSV
 
 RSpec.describe HledgerForecast::SummarizerExporter do
+  before { allow(Date).to(receive(:today).and_return(Date.new(2024, 6, 1))) }
+
   def exported(options = {})
     summary = HledgerForecast::Summarizer.summarize(EXPORT_CONFIG, options)
     CSV.parse(described_class.export(summary[:output], summary[:settings]), headers: true)
