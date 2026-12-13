@@ -128,28 +128,13 @@ It can be useful to summarise the entirety of your forecast into a profit and lo
           --force                      Force an overwrite of the exported file
       -h, --help                       Show this help message
 
-**As at a date** - a summary shows your forecast as it stands today. To change an amount, you end one row and start another:
-
-```csv
-monthly,,Assets:Bank,01/03/2023,31/12/2026,Food,Expenses:Groceries,300,,
-monthly,,Assets:Bank,01/01/2027,,Food,Expenses:Groceries,360,,
-```
-
-The summary only counts the row that's running on the date, so you see £300 in 2026 and £360 from 2027, not £660:
-
-- A recurring row counts if it has started and its `to` date, if any, hasn't passed. Calculated `to` dates are worked out as they are for `generate`
-- A `loan` row counts until the month of its last payment is over, which is earlier than its `to` date if the loan is repaid early
-- A `once` row counts if it falls in the same roll-up period as the date. With `-r monthly` that's the same month, with `-r yearly` the same calendar year. Without a roll-up it's the same month
-
-The date is shown in the title, e.g. `FORECAST SUMMARY (MONTHLY ROLL UP) AS AT DEC 2026`.
-
-Use `--from` to ask _"what does my P&L look like at this point in the future?"_:
+**As at a date** - the summary counts only the rows running today. One-off rows count only within the same roll-up period, or the same month if there's no roll-up. Use `--from` to pick another date:
 
 ```bash
 hledger-forecast summarize -f forecast.csv -r monthly --from="Sep 2027"
 ```
 
-Use `--all` to count every row, whatever its dates. Combined with `--from`, it leaves out only the rows that finished before that date.
+Use `--all` to count every row, whatever its dates.
 
 **Scoping** - one-off purchases can distort the overall summary, since a `once` row is counted at its full value alongside your recurring commitments. They can be excluded with `--exclude-once`:
 
