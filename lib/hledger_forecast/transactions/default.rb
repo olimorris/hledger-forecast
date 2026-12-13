@@ -38,7 +38,7 @@ module HledgerForecast
 
       def render_header(group)
         to_part = " to #{group.to}" if group.to
-        descriptions = group.transactions.map(&:description).join(", ")
+        descriptions = group.description || group.transactions.map(&:description).join(", ")
         "#{periodic_rule_for(group.type, group.frequency)} #{group.from}#{to_part}  * #{descriptions}\n"
       end
 
@@ -63,6 +63,7 @@ module HledgerForecast
         {
           "once" => "~",
           "monthly" => "~ monthly from",
+          "loan" => "~ monthly from",
           "quarterly" => "~ every 3 months from",
           "half-yearly" => "~ every 6 months from",
           "yearly" => "~ yearly from",

@@ -13,10 +13,11 @@ module HledgerForecast
       settings = Settings.parse(rows.select { |r| r[:type] == "settings" }, cli_options)
 
       transactions = []
+      loan_balances = {}
       rows.each_with_index do |r, i|
         next if r[:type] == "settings"
 
-        transactions << Transaction.from_row(r)
+        transactions << Transaction.from_row(r, loan_balances)
       rescue StandardError => e
         raise "CSV row #{i + 2}: #{e.message}"
       end

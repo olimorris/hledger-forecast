@@ -181,17 +181,20 @@ The CSV file should have a header row with these columns:
 
 | Column | Type | Required | Description |
 |---|---|---|---|
-| `type` | string | yes | One of: `monthly`, `quarterly`, `half-yearly`, `yearly`, `once`, `custom` |
+| `type` | string | yes | One of: `monthly`, `quarterly`, `half-yearly`, `yearly`, `once`, `custom`, `loan` |
 | `frequency` | string | `custom` only | Repeating frequency, using hledger's [periodic rule syntax](https://hledger.org/dev/hledger.html#periodic-transactions) |
 | `account` | string | yes | The account the transaction applies to, e.g. `Assets:Bank` |
 | `from` | date | yes | Start date, e.g. `01/03/2023`. Supports `=` prefix for calculated values, e.g. `=01/03/2023+(5*12)` |
 | `to` | date | no | End date, e.g. `01/01/2025`. Supports `+` prefix for calculated values, e.g. `+12` for 12 months |
 | `description` | string | yes | A description of the transaction |
 | `category` | string | yes | The category account, e.g. `Expenses:Food` |
-| `amount` | number | yes | The transaction amount. Supports `=` prefix for calculated values |
+| `amount` | number | yes | The transaction amount. Supports `=` prefix for calculated values. Optional for `loan` rows with a `to` date |
 | `roll-up` | number | no | Multiplier for the summarizer — use this for `custom` types to annualise them |
 | `summary_exclude` | boolean | no | Set to `TRUE` to exclude from the summarizer |
 | `tag` | string | no | Pipe-separated tags, e.g. `fixed|essential`. Outputs as native hledger tags |
+| `balance` | number | `loan` only | Outstanding balance at the `from` date. Supports `=` prefix. Blank continues from the previous `loan` row with the same `category` |
+| `rate` | number | `loan` only | Annual interest rate in percent, e.g. `2.49` |
+| `interest_account` | string | no | Where `loan` interest goes. Defaults to `Expenses:Interest` |
 
 ### Example
 
@@ -249,6 +252,38 @@ monthly,,Assets:Bank,01/03/2026,=12*5,Mortgage,Expenses:Mortgage,2000,,
 ```
 
 That sets the end date to 5 years (60 months) after `01/03/2026`.
+
+### Loans
+
+A `monthly` mortgage row books the whole payment as an expense. If you track the mortgage as a liability, that overstates your expenses, because part of each payment repays capital. A `loan` row splits each payment into interest and capital:
+
+```csv
+type,frequency,account,from,to,description,category,amount,roll-up,summary_exclude,tag,comments,balance,rate,interest_account
+loan,,Assets:Bank,01/01/2027,=8,Mortgage,Liabilities:Mortgage,2135,,,fixed,,549741,2.49,Expenses:Mortgage:Interest
+```
+
+- `account` pays each month
+- `category` is the liability that receives the capital
+- `amount` is the monthly payment. Leave it blank to calculate the payment that repays the loan by the `to` date
+- Interest each month is `balance * rate / 100 / 12`, rounded to two decimal places
+- Payments stop early once the loan is repaid
+
+hledger's periodic rules can't change from month to month, so each payment becomes its own one-month rule:
+
+```
+~ monthly from 2027-01-01 to 2027-02-01  * Mortgage
+    Expenses:Mortgage:Interest    $1,140.71;  fixed:
+    Liabilities:Mortgage          $994.29  ;  fixed:
+    Assets:Bank
+```
+
+To model a remortgage, add another `loan` row with the same `category` and leave `balance` blank. It picks up the balance the previous row left behind:
+
+```csv
+loan,,Assets:Bank,01/09/2027,,Mortgage,Liabilities:Mortgage,2500,,,fixed,,,4.5,Expenses:Mortgage:Interest
+```
+
+The summarizer counts a `loan` row as a monthly payment of its `amount`, while the loan is running.
 
 ### Tags
 

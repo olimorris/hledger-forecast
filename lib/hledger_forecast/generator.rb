@@ -12,31 +12,46 @@ module HledgerForecast
       Transactions::Default.render(build_groups(transactions, forecast.settings), forecast.settings)
     end
 
+    # Loans are never grouped: each one becomes a run of single-month rules
     private_class_method def self.build_groups(transactions, settings)
-      if settings.verbose?
-        transactions.map do |t|
+      transactions
+        .group_by { |t|
+          (settings.verbose? || t.loan?) ? t.object_id : [t.type, t.frequency, t.from, t.to, t.account, t.category]
+        }
+        .values
+        .flat_map do |txns|
+          first = txns.first
+          next loan_groups(first) if first.loan?
+
           TransactionGroup.new(
-            type: t.type,
-            frequency: t.frequency,
-            account: t.account,
-            from: t.from,
-            to: t.to,
-            transactions: [t]
+            type: first.type,
+            frequency: first.frequency,
+            account: first.account,
+            from: first.from,
+            to: first.to,
+            transactions: txns
           )
         end
-      else
-        transactions
-          .group_by { |t| [t.type, t.frequency, t.from, t.to, t.account, t.category] }
-          .map do |(type, frequency, from, to, account), txns|
-            TransactionGroup.new(
-              type: type,
-              frequency: frequency,
-              account: account,
-              from: from,
-              to: to,
-              transactions: txns
-            )
+    end
+
+    # hledger periodic rules can't vary month to month, so each loan payment is
+    # its own rule running for a single month
+    private_class_method def self.loan_groups(loan)
+      loan.payments.map do |payment|
+        postings = [[loan.interest_account, payment.interest], [loan.category, payment.capital]]
+          .reject { |_, amount| amount.zero? }
+          .map do |category, amount|
+            Transaction.new(category: category, amount: amount.to_f, tags: loan.tags, description: loan.description)
           end
+
+        TransactionGroup.new(
+          type: "loan",
+          account: loan.account,
+          from: payment.date,
+          to: payment.date >> 1,
+          description: loan.description,
+          transactions: postings
+        )
       end
     end
   end
