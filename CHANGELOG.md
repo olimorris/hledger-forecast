@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.5.0](https://github.com/olimorris/hledger-forecast/compare/v3.4.0...v3.5.0) (2026-12-13)
+
+
+### Features
+
+* loan transactions ([#32](https://github.com/olimorris/hledger-forecast/issues/32)) ([37799bf](https://github.com/olimorris/hledger-forecast/commit/37799bfd6b223ae8fa0d2b976aadcc8e38c452eb))
+* summarize as at a date ([#33](https://github.com/olimorris/hledger-forecast/issues/33)) ([559f379](https://github.com/olimorris/hledger-forecast/commit/559f37993df5eecf7f767a558d528cfbebbfde81))
+
 ## [3.4.0](https://github.com/olimorris/hledger-forecast/compare/v3.3.1...v3.4.0) (2026-09-02)
 
 
