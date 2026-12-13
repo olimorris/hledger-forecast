@@ -120,23 +120,26 @@ It can be useful to summarise the entirety of your forecast into a profit and lo
                                        [yearly], [half-yearly], [quarterly], [monthly], [weekly], [daily]
       -t, --tags TAGS                  Only include transactions with given tags (comma-separated)
       -v, --verbose                    Show additional information in the summary
-          --from DATE                  Only include transactions still running from a given DATE,
+          --from DATE                  Summarize as at DATE instead of today,
                                        e.g. "Sep 2027", "2027-09" or "01/09/2027"
+          --all                        Include every transaction, whatever its dates
           --exclude-once               Exclude one-off transactions from the summary
       -e, --export FILE                Also write the summary to a CSV FILE
           --force                      Force an overwrite of the exported file
       -h, --help                       Show this help message
 
+**As at a date** - the summary counts only the rows running today. One-off rows count only within the same roll-up period, or the same month if there's no roll-up. Use `--from` to pick another date:
+
+```bash
+hledger-forecast summarize -f forecast.csv -r monthly --from="Sep 2027"
+```
+
+Use `--all` to count every row, whatever its dates.
+
 **Scoping** - one-off purchases can distort the overall summary, since a `once` row is counted at its full value alongside your recurring commitments. They can be excluded with `--exclude-once`:
 
 ```bash
 hledger-forecast summarize -f forecast.csv --exclude-once
-```
-
-You can use the `--from` flag to enable questions like _"what does my P&L look like at this point in the future?"_. Anything that has finished by then - a mortgage with a `to` date in December 2026, a one-off purchase in August 2027 - is left out:
-
-```bash
-hledger-forecast summarize -f forecast.csv --from="Sep 2027"
 ```
 
 You can also scope for specific tags:

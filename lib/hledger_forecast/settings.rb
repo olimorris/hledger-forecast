@@ -15,6 +15,8 @@ module HledgerForecast
       :verbose,
       :roll_up,
       :from,
+      :as_at,
+      :all,
       :exclude_once
     )
 
@@ -41,6 +43,8 @@ module HledgerForecast
       @verbose = opts[:verbose] || false
       @roll_up = opts[:roll_up]
       @from = opts[:from]
+      @as_at = opts[:from] || Date.today
+      @all = opts[:all] || false
       @exclude_once = opts[:exclude_once] || false
     end
   end

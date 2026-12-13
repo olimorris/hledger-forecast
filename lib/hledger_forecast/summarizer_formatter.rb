@@ -25,8 +25,9 @@ module HledgerForecast
 
     def init_table
       title = "FORECAST SUMMARY"
-      title += " FROM #{@settings.from.strftime("%b %Y").upcase}" if @settings.from
+      title += " FROM #{month_label(@settings.from)}" if @settings.all && @settings.from
       title += " (#{@settings.roll_up.upcase} ROLL UP)" if @settings.roll_up
+      title += " AS AT #{month_label(@settings.as_at)}" unless @settings.all
 
       @table.add_row([{value: title.bold, colspan: 3, alignment: :center}])
       @table.add_separator
@@ -128,6 +129,8 @@ module HledgerForecast
         [value >= 0 ? 1 : 0, value >= 0 ? -value : value]
       end
     end
+
+    def month_label(date) = date.strftime("%b %Y").upcase
 
     def format_amount(amount)
       formatted = Formatter.format_money(amount, @settings)

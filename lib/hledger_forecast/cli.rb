@@ -188,7 +188,7 @@ module HledgerForecast
         opts
           .on(
             "--from DATE",
-            "Only include transactions still running from a given DATE,",
+            "Summarize as at DATE instead of today,",
             "e.g. \"Sep 2027\", \"2027-09\" or \"01/09/2027\""
           ) do |from|
             options[:from] = Calculator.parse_date(from)
@@ -196,6 +196,13 @@ module HledgerForecast
             puts("\nError: ".bold.red + e.message)
             exit(1)
           end
+
+        opts.on(
+          "--all",
+          "Include every transaction, whatever its dates"
+        ) do
+          options[:all] = true
+        end
 
         opts.on(
           "--exclude-once",
