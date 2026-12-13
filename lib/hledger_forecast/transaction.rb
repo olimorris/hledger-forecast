@@ -91,6 +91,10 @@ module HledgerForecast
       ends_on.nil? || ends_on >= date
     end
 
+    def active_on?(date)
+      from <= date && active_on_or_after?(date)
+    end
+
     def self.validate_required_fields!(row)
       required = row[:type] == "loan" ? %i[type account from category rate] : %i[type account from category amount]
       required.each do |field|

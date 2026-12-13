@@ -120,23 +120,41 @@ It can be useful to summarise the entirety of your forecast into a profit and lo
                                        [yearly], [half-yearly], [quarterly], [monthly], [weekly], [daily]
       -t, --tags TAGS                  Only include transactions with given tags (comma-separated)
       -v, --verbose                    Show additional information in the summary
-          --from DATE                  Only include transactions still running from a given DATE,
+          --from DATE                  Summarize as at DATE instead of today,
                                        e.g. "Sep 2027", "2027-09" or "01/09/2027"
+          --all                        Include every transaction, whatever its dates
           --exclude-once               Exclude one-off transactions from the summary
       -e, --export FILE                Also write the summary to a CSV FILE
           --force                      Force an overwrite of the exported file
       -h, --help                       Show this help message
 
+**As at a date** - a summary shows your forecast as it stands today. To change an amount, you end one row and start another:
+
+```csv
+monthly,,Assets:Bank,01/03/2023,31/12/2026,Food,Expenses:Groceries,300,,
+monthly,,Assets:Bank,01/01/2027,,Food,Expenses:Groceries,360,,
+```
+
+The summary only counts the row that's running on the date, so you see £300 in 2026 and £360 from 2027, not £660:
+
+- A recurring row counts if it has started and its `to` date, if any, hasn't passed. Calculated `to` dates are worked out as they are for `generate`
+- A `loan` row counts until the month of its last payment is over, which is earlier than its `to` date if the loan is repaid early
+- A `once` row counts if it falls in the same roll-up period as the date. With `-r monthly` that's the same month, with `-r yearly` the same calendar year. Without a roll-up it's the same month
+
+The date is shown in the title, e.g. `FORECAST SUMMARY (MONTHLY ROLL UP) AS AT DEC 2026`.
+
+Use `--from` to ask _"what does my P&L look like at this point in the future?"_:
+
+```bash
+hledger-forecast summarize -f forecast.csv -r monthly --from="Sep 2027"
+```
+
+Use `--all` to count every row, whatever its dates. Combined with `--from`, it leaves out only the rows that finished before that date.
+
 **Scoping** - one-off purchases can distort the overall summary, since a `once` row is counted at its full value alongside your recurring commitments. They can be excluded with `--exclude-once`:
 
 ```bash
 hledger-forecast summarize -f forecast.csv --exclude-once
-```
-
-You can use the `--from` flag to enable questions like _"what does my P&L look like at this point in the future?"_. Anything that has finished by then - a mortgage with a `to` date in December 2026, a one-off purchase in August 2027 - is left out:
-
-```bash
-hledger-forecast summarize -f forecast.csv --from="Sep 2027"
 ```
 
 You can also scope for specific tags:
