@@ -17,6 +17,7 @@ Using a _CSV_ file, forecasts can be quickly generated into a _journal_ file rea
 - :rocket: Simple CSV file drives the whole forecast
 - :mag: Supports maths in your amounts _and_ dates
 - :label: Apply tags to your transactions​
+- :house: Split loan and mortgage payments into interest and capital
 - :bar_chart: Summarize forecasts as daily/weekly/monthly/yearly income and expenditure reports
 - :twisted_rightwards_arrows: Compare and highlight the difference between two hledger CSV outputs
 - :computer: Straightforward CLI
@@ -181,17 +182,20 @@ The CSV file should have a header row with these columns:
 
 | Column | Type | Required | Description |
 |---|---|---|---|
-| `type` | string | yes | One of: `monthly`, `quarterly`, `half-yearly`, `yearly`, `once`, `custom` |
+| `type` | string | yes | One of: `monthly`, `quarterly`, `half-yearly`, `yearly`, `once`, `custom`, `loan` |
 | `frequency` | string | `custom` only | Repeating frequency, using hledger's [periodic rule syntax](https://hledger.org/dev/hledger.html#periodic-transactions) |
 | `account` | string | yes | The account the transaction applies to, e.g. `Assets:Bank` |
 | `from` | date | yes | Start date, e.g. `01/03/2023`. Supports `=` prefix for calculated values, e.g. `=01/03/2023+(5*12)` |
 | `to` | date | no | End date, e.g. `01/01/2025`. Supports `+` prefix for calculated values, e.g. `+12` for 12 months |
 | `description` | string | yes | A description of the transaction |
 | `category` | string | yes | The category account, e.g. `Expenses:Food` |
-| `amount` | number | yes | The transaction amount. Supports `=` prefix for calculated values |
+| `amount` | number | yes | The transaction amount. Supports `=` prefix for calculated values. Optional for `loan` rows with a `to` date |
 | `roll-up` | number | no | Multiplier for the summarizer — use this for `custom` types to annualise them |
 | `summary_exclude` | boolean | no | Set to `TRUE` to exclude from the summarizer |
 | `tag` | string | no | Pipe-separated tags, e.g. `fixed|essential`. Outputs as native hledger tags |
+| `balance` | number | `loan` only | Outstanding balance at the `from` date. Supports `=` prefix. Blank continues from the previous `loan` row with the same `category` |
+| `rate` | number | `loan` only | Annual interest rate in percent, e.g. `4.5` |
+| `interest_account` | string | no | Where `loan` interest goes. Defaults to `Expenses:Interest` |
 
 ### Example
 
@@ -249,6 +253,27 @@ monthly,,Assets:Bank,01/03/2026,=12*5,Mortgage,Expenses:Mortgage,2000,,
 ```
 
 That sets the end date to 5 years (60 months) after `01/03/2026`.
+
+### Loans
+
+To account for a loan or a mortgage, create a `loan` row. Include a `balance`, an interest `rate` and an `interest_account` to send the interest to:
+
+```csv
+type,frequency,account,from,to,description,category,amount,roll-up,summary_exclude,tag,comments,balance,rate,interest_account
+loan,,Assets:Bank,01/01/2027,=12,Mortgage,Liabilities:Mortgage,1500,,,,,200000,3,Expenses:Mortgage:Interest
+```
+
+Each payment is split into interest and capital:
+
+```
+~ monthly from 2027-01-01 to 2027-02-01  * Mortgage
+    Expenses:Mortgage:Interest    $500.00
+    Liabilities:Mortgage          $1,000.00
+    Assets:Bank
+```
+
+- Leave `amount` blank to calculate the payment that repays the loan by the `to` date
+- Leave `balance` blank to continue from the previous `loan` row with the same `category`, e.g. for a remortgage
 
 ### Tags
 
